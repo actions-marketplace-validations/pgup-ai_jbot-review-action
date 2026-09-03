@@ -7,43 +7,63 @@ branding:
 
 inputs:
   provider:
-    description: 'LLM provider. Defaults to opencode when unset.'
+    description: 'Deprecated — name the provider in model instead. When set it pins the provider for model, keeping the previous resolution exactly. Defaults to opencode when neither names one.'
     required: false
     default: ''
   model:
-    description: 'Provider model id, optionally prefixed as provider/model. Uses provider default if unset.'
+    description: "Model as provider/model, e.g. opencode/deepseek-v4-flash-free. Only the first segment selects the provider; the rest is that provider's own model id and may itself contain slashes (kilo/zai/glm-5.2). A comma-separated list is a pool; the first attempt picks by PR head sha and rerun attempts advance through it. Candidates may name different providers, and every provider they draw on needs its own key. Auxiliary sessions (recall lens passes, addressed-thread check, guideline compliance, finding verification) draw from this same pool on a salted seed, so their pick is independent of the main one rather than locked to it; both hash into the same pool, so roughly 1/n of runs give both roles the same candidate. Uses the provider default if unset; required for openai-compatible."
+    required: false
+    default: ''
+  sdk-engine:
+    description: 'SDK routing: auto uses pi when its catalog has the selected model, otherwise opencode; opencode pins every SDK session to opencode.'
+    required: false
+    default: ''
+  opencode-proxy-url:
+    description: 'Optional HTTP/HTTPS proxy URL for OpenCode. A successful api.ipify.org check pins SDK sessions to OpenCode; failures continue without the proxy. Ignored for fork-head PRs.'
     required: false
     default: ''
   opencode-api-key:
-    description: 'OpenCode API key. Used when provider or aux-provider is opencode/opencode-go.'
+    description: 'OpenCode API key. Used when the main or aux model names opencode/opencode-go.'
     required: false
     default: ''
   deepseek-api-key:
-    description: 'DeepSeek API key. Used when provider or aux-provider is deepseek.'
+    description: 'DeepSeek API key. Used when the main or aux model names deepseek.'
     required: false
     default: ''
   openai-api-key:
-    description: 'OpenAI API key. Used when provider or aux-provider is openai.'
+    description: 'OpenAI API key. Used when the main or aux model names openai.'
+    required: false
+    default: ''
+  openai-compatible-api-key:
+    description: 'API key for provider openai-compatible. Kept separate from the direct OpenAI key.'
+    required: false
+    default: ''
+  openai-compatible-base-url:
+    description: 'Base URL for provider openai-compatible, including any required API version path.'
     required: false
     default: ''
   anthropic-api-key:
-    description: 'Anthropic API key. Used when provider or aux-provider is anthropic.'
+    description: 'Anthropic API key. Used when the main or aux model names anthropic.'
     required: false
     default: ''
   gemini-api-key:
-    description: 'Gemini API key. Used when provider or aux-provider is google.'
+    description: 'Gemini API key. Used when the main or aux model names google.'
     required: false
     default: ''
   openrouter-api-key:
-    description: 'OpenRouter API key. Used when provider or aux-provider is openrouter.'
+    description: 'OpenRouter API key. Used when the main or aux model names openrouter.'
     required: false
     default: ''
   nvidia-api-key:
-    description: 'NVIDIA API key. Used when provider or aux-provider is nvidia.'
+    description: 'NVIDIA API key. Used when the main or aux model names nvidia.'
     required: false
     default: ''
   zai-api-key:
-    description: 'Z.AI API key. Used when provider or aux-provider is zai-coding-plan.'
+    description: 'Z.AI API key. Used when the main or aux model names zai-coding-plan.'
+    required: false
+    default: ''
+  kimi-api-key:
+    description: 'Kimi API key. Used when the main or aux model names kimi-for-coding.'
     required: false
     default: ''
   xai-api-key:
@@ -51,35 +71,43 @@ inputs:
     required: false
     default: ''
   fireworks-api-key:
-    description: 'Fireworks AI API key. Used when provider or aux-provider is fireworks-ai.'
+    description: 'Fireworks AI API key. Used when the main or aux model names fireworks-ai.'
     required: false
     default: ''
   mimo-api-key:
-    description: 'Xiaomi MiMo Token Plan API key (tp-… / sk-…). Used when provider or aux-provider is xiaomi-token-plan-sgp.'
+    description: 'Xiaomi MiMo Token Plan API key (tp-… / sk-…). Used when the main or aux model names xiaomi-token-plan-sgp.'
+    required: false
+    default: ''
+  tokenrouter-api-key:
+    description: 'TokenRouter API key (sk-…). Used when the main or aux model names tokenrouter.'
     required: false
     default: ''
   devin-windsurf-api-key:
-    description: 'Devin/Windsurf API key. Used when provider or active aux-provider is devin.'
+    description: 'Devin/Windsurf API key. Used when the main or aux model names devin.'
     required: false
     default: ''
   commandcode-access-key:
-    description: 'CommandCode CLI access key. Used when provider or active aux-provider is commandcode.'
+    description: 'CommandCode CLI access key. Used when the main or aux model names commandcode.'
     required: false
     default: ''
   cursor-api-key:
-    description: 'Cursor API key. Used when provider or active aux-provider is cursor.'
+    description: 'Cursor API key. Used when the main or aux model names cursor.'
+    required: false
+    default: ''
+  poolside-api-key:
+    description: 'Poolside API key. Used when the main or aux model names poolside.'
     required: false
     default: ''
   qoder-token:
-    description: 'Qoder personal access token. Used when provider or active aux-provider is qoder.'
+    description: 'Qoder personal access token. Used when the main or aux model names qoder.'
     required: false
     default: ''
   codex-auth:
-    description: 'Codex CLI auth: the contents of ~/.codex/auth.json. Used when provider or active aux-provider is codex.'
+    description: 'Codex CLI auth: the contents of ~/.codex/auth.json. Used when the main or aux model names codex.'
     required: false
     default: ''
   cline-auth:
-    description: 'Cline CLI auth: the contents of ~/.cline/data/settings/providers.json. Used when provider or active aux-provider is cline or cline-pass.'
+    description: 'Cline CLI auth: the contents of ~/.cline/data/settings/providers.json. Used when the main or aux model names cline or cline-pass.'
     required: false
     default: ''
   grok-auth:
@@ -87,7 +115,11 @@ inputs:
     required: false
     default: ''
   kilo-auth:
-    description: 'Kilo CLI auth: the contents of ~/.local/share/kilo/auth.json. Used when provider or active aux-provider is kilo.'
+    description: 'Kilo CLI auth: the contents of ~/.local/share/kilo/auth.json. Used when the main or aux model names kilo.'
+    required: false
+    default: ''
+  dim-auth:
+    description: 'DimAgent CLI auth: the bundle printed by `npm run dim:bundle` (auth.json plus the pruned provider store). Used when the main or aux model names dim.'
     required: false
     default: ''
   enable-context7:
@@ -103,7 +135,7 @@ inputs:
     required: true
     default: ${{ github.token }}
   thread-resolution-token:
-    description: 'Optional token used only to resolve addressed review threads. Falls back to github-token when unset.'
+    description: 'Optional token used to resolve addressed review threads and minimize completed reviews. Falls back to github-token when unset.'
     required: false
     default: ''
   pr-number:
@@ -112,6 +144,10 @@ inputs:
     default: ''
   dry-run:
     description: 'Log the review body and inline comments without posting to GitHub.'
+    required: false
+    default: 'false'
+  auto-approve:
+    description: 'Approve an open, non-draft, mergeable PR when its exact reviewed head has no new or open jbot findings.'
     required: false
     default: 'false'
   max-findings:
@@ -130,14 +166,6 @@ inputs:
     description: 'Run a dedicated guideline-compliance review session when repository guidelines are discovered.'
     required: false
     default: 'true'
-  aux-model:
-    description: 'Model for auxiliary sessions (addressed-thread check, guideline compliance, finding verification). Uses aux-provider/JBOT_AUX_PROVIDER when set, otherwise the main provider. Uses the main model when unset.'
-    required: false
-    default: ''
-  aux-provider:
-    description: 'Optional provider for aux-model. Defaults to provider/JBOT_REVIEW_PROVIDER when unset.'
-    required: false
-    default: ''
   review-passes:
     description: 'Total review passes (1-3). Passes beyond the first add focused recall lenses (interactions, then integrity) in parallel on the aux model; findings are merged and deduped. Each extra pass costs roughly one extra model session — cheap on paid tiers, but adds queue time on throttled free tiers. Default 1; raise to 2-3 for maximum recall.'
     required: false
@@ -159,9 +187,8 @@ inputs:
     required: false
     default: 'true'
   model-options:
-    description: 'JSON object of provider options for the main model. Defaults to {"reasoningEffort":"medium"} — a balance of depth and latency; raise to high for paid heavy tiers, or pass {} to send no options (e.g. for providers that reject unknown options). Aux-model sessions are unaffected.'
+    description: 'JSON object of provider options for the main model. Native providers default to {"reasoningEffort":"medium"}; Poolside uses {"reasoningEffort":"default"} to leave reasoning provider-managed; custom providers default to {} because arbitrary endpoints may reject unknown options. Governs the main model only. An auxiliary session running a model of its own gets the same treatment one tier lower, since it sits on the tail of the run: {"reasoningEffort":"low"} on native providers, {"reasoningEffort":"default"} on Poolside, {} on custom ones. An auxiliary session drawing the main model shares its entry and its effort — on every engine: pi levels are per session, so a distinct aux model on a shared pi runtime takes the aux effort. CommandCode sessions map reasoningEffort onto the CLI --effort flag from a per-model allowlist in code: an explicitly-set effort clamps to the nearest declared tier, default options deliver only on an exact match, and undeclared models always keep the CLI default. Other CLI backends do not consume model options — on Devin, effort is part of the model id itself.'
     required: false
-    default: '{"reasoningEffort":"medium"}'
   prompt-cache:
     description: 'Enable opencode prompt caching (provider setCacheKey). Parallel shards and re-reviews share an identical prompt prefix, so caching cuts input-token cost on models that honor it; models marked unsupported omit the cache key. Per-session cache hits are logged.'
     required: false
@@ -187,6 +214,12 @@ inputs:
     required: false
     default: 'true'
 
+outputs:
+  findings-posted:
+    description: 'Findings posted (or logged in dry-run) by this run. Unset when the review fails before completing.'
+  terminal-state:
+    description: 'completed when the review pipeline finished; failed when it aborted. Run-level coverage detail lands in .jbot-review/telemetry.jsonl — upload it as a workflow artifact to keep history.'
+
 runs:
   using: 'docker'
   image: 'docker://ghcr.io/pgup-ai/jbot-review:latest'
@@ -195,37 +228,44 @@ runs:
   env:
     INPUT_PROVIDER: ${{ inputs.provider }}
     INPUT_MODEL: ${{ inputs.model }}
+    INPUT_SDK-ENGINE: ${{ inputs.sdk-engine }}
+    JBOT_OPENCODE_HTTPS_PROXY: ${{ inputs.opencode-proxy-url }}
     INPUT_OPENCODE-API-KEY: ${{ inputs.opencode-api-key }}
     INPUT_DEEPSEEK-API-KEY: ${{ inputs.deepseek-api-key }}
     INPUT_OPENAI-API-KEY: ${{ inputs.openai-api-key }}
+    INPUT_OPENAI-COMPATIBLE-API-KEY: ${{ inputs.openai-compatible-api-key }}
+    INPUT_OPENAI-COMPATIBLE-BASE-URL: ${{ inputs.openai-compatible-base-url }}
     INPUT_ANTHROPIC-API-KEY: ${{ inputs.anthropic-api-key }}
     INPUT_GEMINI-API-KEY: ${{ inputs.gemini-api-key }}
     INPUT_OPENROUTER-API-KEY: ${{ inputs.openrouter-api-key }}
     INPUT_NVIDIA-API-KEY: ${{ inputs.nvidia-api-key }}
     INPUT_ZAI-API-KEY: ${{ inputs.zai-api-key }}
+    INPUT_KIMI-API-KEY: ${{ inputs.kimi-api-key }}
     INPUT_XAI-API-KEY: ${{ inputs.xai-api-key }}
     INPUT_FIREWORKS-API-KEY: ${{ inputs.fireworks-api-key }}
     INPUT_MIMO-API-KEY: ${{ inputs.mimo-api-key }}
+    INPUT_TOKENROUTER-API-KEY: ${{ inputs.tokenrouter-api-key }}
     INPUT_DEVIN-WINDSURF-API-KEY: ${{ inputs.devin-windsurf-api-key }}
     INPUT_COMMANDCODE-ACCESS-KEY: ${{ inputs.commandcode-access-key }}
     INPUT_CURSOR-API-KEY: ${{ inputs.cursor-api-key }}
+    INPUT_POOLSIDE-API-KEY: ${{ inputs.poolside-api-key }}
     INPUT_QODER-TOKEN: ${{ inputs.qoder-token }}
     INPUT_CODEX-AUTH: ${{ inputs.codex-auth }}
     INPUT_CLINE-AUTH: ${{ inputs.cline-auth }}
     INPUT_GROK-AUTH: ${{ inputs.grok-auth }}
     INPUT_KILO-AUTH: ${{ inputs.kilo-auth }}
+    INPUT_DIM-AUTH: ${{ inputs.dim-auth }}
     INPUT_ENABLE-CONTEXT7: ${{ inputs.enable-context7 }}
     INPUT_CONTEXT7-API-KEY: ${{ inputs.context7-api-key }}
     INPUT_GITHUB-TOKEN: ${{ inputs.github-token }}
     INPUT_THREAD-RESOLUTION-TOKEN: ${{ inputs.thread-resolution-token }}
     INPUT_PR-NUMBER: ${{ inputs.pr-number }}
     INPUT_DRY-RUN: ${{ inputs.dry-run }}
+    INPUT_AUTO-APPROVE: ${{ inputs.auto-approve }}
     INPUT_MAX-FINDINGS: ${{ inputs.max-findings }}
     INPUT_MIN-SEVERITY: ${{ inputs.min-severity }}
     INPUT_INCLUDE-PRIOR-COMMENTS: ${{ inputs.include-prior-comments }}
     INPUT_ENABLE-GUIDELINE-PASS: ${{ inputs.enable-guideline-pass }}
-    INPUT_AUX-MODEL: ${{ inputs.aux-model }}
-    INPUT_AUX-PROVIDER: ${{ inputs.aux-provider }}
     INPUT_REVIEW-PASSES: ${{ inputs.review-passes }}
     INPUT_VERIFY-FINDINGS: ${{ inputs.verify-findings }}
     INPUT_TIME-BUDGET-MINUTES: ${{ inputs.time-budget-minutes }}
