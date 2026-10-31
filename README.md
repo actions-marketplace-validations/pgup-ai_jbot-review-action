@@ -40,7 +40,7 @@ rest is that provider's own model id.
 | <img src="docs/assets/logos/xai.svg" width="15" style="vertical-align: -0.125em;" alt=""> Grok Build | `model: grok/…` | Fully supported |
 | <img src="docs/assets/logos/dim.svg" width="15" style="vertical-align: -0.125em;" alt=""> DimAgent | `model: dim/…` (OAuth plan; bundle credential) | Fully supported |
 | <img src="docs/assets/logos/kilo.svg" width="15" style="vertical-align: -0.125em;" alt=""> Kilo | `model: kilo/…` (free gateway default) | Fully supported |
-| <img src="docs/assets/logos/kimi.svg" width="15" style="vertical-align: -0.125em;" alt=""> Kimi | `model: kimi-for-coding/…` (Coding Plan API key) or `opencode-go/kimi-…` | Fully supported |
+| <img src="docs/assets/logos/kimi.svg" width="15" style="vertical-align: -0.125em;" alt=""> Kimi | `model: kimi-code-plan-global/…` or `kimi-code-plan-cn/…` (Coding Plan API key) or `opencode-go/kimi-…` | Fully supported |
 | <img src="docs/assets/logos/minimax.svg" width="15" style="vertical-align: -0.125em;" alt=""> MiniMax | `model: opencode/minimax-…` or `opencode-go/minimax-…` | Fully supported |
 | <img src="docs/assets/logos/mimo.svg" width="15" style="vertical-align: -0.125em;" alt=""> MiMo | `model: xiaomi-token-plan-sgp/…` or `opencode-go/mimo-…` | Fully supported |
 | <img src="docs/assets/logos/nvidia.svg" width="15" style="vertical-align: -0.125em;" alt=""> NVIDIA | `model: nvidia/…` | Fully supported |
@@ -55,6 +55,43 @@ rest is that provider's own model id.
 | <img src="docs/assets/logos/tokenrouter.svg" width="15" style="vertical-align: -0.125em;" alt=""> TokenRouter | `model: tokenrouter/…` (free GLM tier) | Fully supported |
 | <img src="docs/assets/logos/vercel.svg" width="15" style="vertical-align: -0.125em;" alt=""> Vercel | `model: opencode/vercel/…` | Fully supported |
 | <img src="docs/assets/logos/xai.svg" width="15" style="vertical-align: -0.125em;" alt=""> xAI | `model: xai/…` | Fully supported |
+
+## Image variants
+
+The existing `pgup-ai/jbot-review-action@v0` entry point uses the full image.
+Change only the action path to select a smaller image:
+
+| Action | Image tag | Included local CLIs |
+| --- | --- | --- |
+| `pgup-ai/jbot-review-action@v0` | `latest` | All supported CLIs |
+| `pgup-ai/jbot-review-action/slim@v0` | `latest-slim` | OpenCode, CommandCode, Devin |
+| `pgup-ai/jbot-review-action/opencode@v0` | `latest-opencode` | OpenCode only |
+
+```yaml
+- uses: pgup-ai/jbot-review-action/opencode@v0
+  with:
+    model: deepseek/deepseek-flash
+    deepseek-api-key: ${{ secrets.DEEPSEEK_API_KEY }}
+    github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+The OpenCode image supports all [J-Bot providers](https://github.com/pgup-ai/jbot-review#provider-configuration-in-repo)
+routed through OpenCode, including direct DeepSeek, for every main and auxiliary
+model. J-Bot's provider and credential configuration still applies; this does not
+expose OpenCode's entire upstream provider catalog. Other CLI backends, Poolside
+and ACP gateway routes are excluded. Use the selected provider's key input, such as
+`deepseek-api-key` for DeepSeek or `opencode-api-key` for Zen and Go.
+
+Slim retains its included CLIs, SDK engines and ACP gateway routes. All variants share
+the reviewer code, inputs, outputs, review prompts and finding policy. Unsupported
+models fail before pool selection.
+
+Variant metadata is generated from the root `action.yml`. After editing action
+inputs or outputs, run `node scripts/sync-variants.mjs`; CI checks all entry
+points differ only in the image tag. All action entry points follow floating
+image tags; pin the Docker image directly by digest or commit tag when an exact
+reviewer revision is required. The OpenCode entry point requires the
+`latest-opencode` image to be published before use.
 
 ## Usage
 
@@ -119,7 +156,7 @@ jobs:
           enable-context7: auto
           context7-api-key: ${{ secrets.CONTEXT7_API_KEY }}
           # Recall/precision controls (defaults shown): one general pass,
-          # blocking findings adversarially verified before posting.
+          # findings adversarially verified before posting.
           review-passes: '1'
           verify-findings: 'true'
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -179,9 +216,9 @@ final sign-off with a stronger model than the auto-review default:
 
 | Input                        | Required | Default               | Description                                                                                                                                                                                                                                                                                                                                                           |
 | ---------------------------- | -------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `provider`                   | No       | from `model`          | Deprecated — qualify `model` instead; pins the provider for `model` when set (`JBOT_REVIEW_PROVIDER`). Valid ids: opencode, opencode-go, deepseek, openai, openai-compatible, anthropic, google, openrouter, nvidia, zai-coding-plan, kimi-for-coding, xai, xiaomi-token-plan-sgp, fireworks-ai, tokenrouter, poolside, devin, commandcode, cursor, qoder, dim, codex, cline, cline-pass, grok, kilo |
+| `provider`                   | No       | from `model`          | Deprecated — qualify `model` instead; pins the provider for `model` when set (`JBOT_REVIEW_PROVIDER`). Valid ids: opencode, opencode-go, deepseek, openai, openai-compatible, anthropic, google, openrouter, nvidia, zai-coding-plan, kimi-code-plan-global, kimi-code-plan-cn, xai, xiaomi-token-plan-sgp, fireworks-ai, tokenrouter, poolside, devin, commandcode, cursor, qoder, dim, codex, cline, cline-pass, grok, kilo |
 | `model`                      | No       | `opencode` default    | `provider/model` reference, or a comma-separated pool that may span providers; auxiliary sessions draw from it too, on a salted seed; required for `openai-compatible`                                                                                                                                                                                                                                                       |
-| `sdk-engine`                 | No       | `auto`                | `auto` uses pi for cataloged models; `opencode` pins SDK sessions to OpenCode                                                                                                                                                                                                                                                                                         |
+| `sdk-engine`                 | No       | `opencode`            | `opencode` runs SDK sessions on OpenCode; `auto` uses pi for cataloged models                                                                                                                                                                                                                                                                                          |
 | `opencode-proxy-url`         | No       | —                     | Optional HTTP/HTTPS proxy URL for OpenCode; successful verification pins SDK sessions to OpenCode; ignored for fork-head PRs and skipped without failing the review when unavailable                                                                                                                                                                                  |
 | `opencode-api-key`           | No       | —                     | Used when the main or aux model names `opencode`/`opencode-go`                                                                                                                                                                                                                                                                                                        |
 | `deepseek-api-key`           | No       | —                     | Used when the main or aux model names `deepseek`                                                                                                                                                                                                                                                                                                                      |
@@ -193,7 +230,7 @@ final sign-off with a stronger model than the auto-review default:
 | `openrouter-api-key`         | No       | —                     | Used when the main or aux model names `openrouter`                                                                                                                                                                                                                                                                                                                    |
 | `nvidia-api-key`             | No       | —                     | Used when the main or aux model names `nvidia`                                                                                                                                                                                                                                                                                                                        |
 | `zai-api-key`                | No       | —                     | Used when the main or aux model names `zai-coding-plan`                                                                                                                                                                                                                                                                                                               |
-| `kimi-api-key`               | No       | —                     | Used when the main or aux model names `kimi-for-coding`                                                                                                                                                                                                                                                                                                               |
+| `kimi-api-key`               | No       | —                     | Used when the main or aux model names a Kimi provider                                                                                                                                                                                                                                                                                                                 |
 | `xai-api-key`                | No       | —                     | Used by `xai`, or by `grok` when `grok-auth` is empty                                                                                                                                                                                                                                                                                                                 |
 | `fireworks-api-key`          | No       | —                     | Used when the main or aux model names `fireworks-ai`                                                                                                                                                                                                                                                                                                                  |
 | `mimo-api-key`               | No       | —                     | Used when the main or aux model names `xiaomi-token-plan-sgp`                                                                                                                                                                                                                                                                                                         |
@@ -218,14 +255,15 @@ final sign-off with a stronger model than the auto-review default:
 | `max-findings`               | No       | `0`                   | Maximum findings to post; `0` means no limit                                                                                                                                                                                                                                                                                                                          |
 | `min-severity`               | No       | `nit`                 | Minimum severity to include: `P0`, `P1`, `P2`, `P3`, or `nit`                                                                                                                                                                                                                                                                                                         |
 | `include-prior-comments`     | No       | `true`                | Include prior PR review comments in context                                                                                                                                                                                                                                                                                                                           |
-| `enable-guideline-pass`      | No       | `true`                | Run a dedicated guideline-compliance pass when repository guidelines are discovered                                                                                                                                                                                                                                                                                   |
+| `enable-guideline-pass`      | No       | `true`                | Check repository guidelines; may share the first auxiliary review pass or an opted-in main-session sweep                                                                                                                                                                                                                                                                                   |
 | `review-passes`              | No       | `1`                   | Total review passes, 1-3. Raise to 2-3 for extra recall lenses                                                                                                                                                                                                                                                                                                        |
-| `verify-findings`            | No       | `true`                | Re-check blocking findings before posting; uncertain findings become advisory                                                                                                                                                                                                                                                                                         |
+| `verify-findings`            | No       | `true`                | Re-check all findings before posting; uncertain findings stay in run diagnostics, not PR comments, except up to two unchecked P0–P2 findings a run posted as Unverified                                                                                                                                                                                                                                                                                         |
 | `time-budget-minutes`        | No       | `30`                  | Wall-clock target in minutes; `0` disables budget-derived session timeouts                                                                                                                                                                                                                                                                                            |
 | `review-shards`              | No       | `1`                   | Parallel main-review shards. `1` = single full-diff session (default); `0` auto-scales by diff size, capped at 4. Only speeds up on providers with real session concurrency; free/throttled tiers serialize shards on one key                                                                                                                                         |
 | `model-options`              | No       | Provider-dependent    | JSON options for the main model; native providers default to `{"reasoningEffort":"medium"}`, Poolside uses `{"reasoningEffort":"default"}`, and custom providers use `{}`                                                                                                                                                                                             |
-| `prompt-cache`               | No       | `true`                | Prompt caching for OpenCode-server sessions (`setCacheKey`); cuts input-token cost on models that honor it; models marked unsupported omit the cache key. The default pi engine caches provider-side automatically, so this only affects the OpenCode-server path                                                                                                     |
-| `skip-doc-only`              | No       | `true`                | Skip the review (no model call) when the PR changes only documentation/diagram assets (`.md`, `.svg`, `.drawio`, `.pdf`, …); the reaction is left unchanged (a docs push does not change the verdict)                                                                                                                                                                 |
+| `prompt-cache`               | No       | `true`                | Prompt caching for OpenCode-server sessions (`setCacheKey`); cuts input-token cost on models that honor it; models marked unsupported omit the cache key. The opt-in pi engine (`sdk-engine: auto`) caches provider-side on its own, so this only affects OpenCode-server sessions                                                                                    |
+| `skip-doc-only`              | No       | `false`               | Set `true` to skip the review (no model call) when the PR changes only documentation/diagram assets (`.md`, `.svg`, `.drawio`, `.pdf`, …); the reaction is left unchanged (a docs push does not change the verdict). Off by default: review guidance lives in docs, so their changes are reviewed too.                                                                |
+| `skip-unchanged`             | No       | `true`                | Skip byte-identical patches already covered by the last posted review. Set `false` to force a fresh review; uncertain comparisons, manual/comment triggers, and auto-approve always review.                                                                                                                                                                           |
 | `max-concurrent-sessions`    | No       | `3`                   | Max model sessions in flight (default `3`); `0` = unlimited                                                                                                                                                                                                                                                                                                           |
 | `review-telemetry`           | No       | `true`                | Emit per-finding + per-session telemetry to `.jbot-review/telemetry.jsonl`                                                                                                                                                                                                                                                                                            |
 | `evidence-quotes`            | No       | `true`                | Ask each finding to carry a verbatim quote of the changed line it flags                                                                                                                                                                                                                                                                                               |
@@ -249,6 +287,12 @@ Use repository or organization Actions variables `JBOT_REVIEW_MODEL` and
 `JBOT_SDK_ENGINE` to change future review runs without editing workflow YAML.
 (`JBOT_REVIEW_PROVIDER` still works, but a qualified model makes it
 unnecessary.)
+Settings jbot reads from the environment rather than from inputs take effect
+only when the workflow maps them. [`examples/jbot-review.yml`](examples/jbot-review.yml)
+maps each one from a same-named variable, such as `JBOT_CONTEXT_TRIM` or
+`JBOT_RULES_ONLY_TESTS`. An unset variable keeps jbot's default. The
+[jbot-review README](https://github.com/pgup-ai/jbot-review#local-review)
+describes each setting.
 The action uses the key matching each pool candidate's provider, since the main
 pass and the auxiliary sessions both draw from that one pool. The example can
 pass multiple provider secrets and leave unused ones empty. The pool comes from
@@ -284,12 +328,13 @@ Provider API keys can also be supplied through their standard env vars, such as
 also read `JBOT_OPENAI_COMPATIBLE_BASE_URL`. `opencode-go` uses the same
 `OPENCODE_API_KEY` as
 `opencode`.
-Use a `model` on `kimi-for-coding` with `kimi-api-key` / `KIMI_API_KEY` for the
-native Kimi Coding Plan provider. Its current default is `kimi-for-coding/k3`:
+Use a `model` on `kimi-code-plan-global` (kimi.ai) or `kimi-code-plan-cn`
+(kimi.com) with `kimi-api-key` / `KIMI_API_KEY` for the native Kimi Coding Plan
+providers; pick the domain that issued the key. Their current default is K3:
 
 ```yaml
 with:
-  model: kimi-for-coding/k3
+  model: kimi-code-plan-global/k3
   kimi-api-key: ${{ secrets.KIMI_API_KEY }}
 ```
 
@@ -431,11 +476,11 @@ comments), `issues: write` (PR reactions), and `checks: read`. On
 `pull_request` events GitHub strips secrets from fork PRs.
 
 **What runs the review under the hood?**
-Model-key providers route automatically through the in-process
-[pi](https://pi.dev/) SDK when its catalog contains the selected model and the
-OpenCode server otherwise; `kimi-for-coding` and `openai-compatible` use
-OpenCode, while Poolside uses its direct chat-completions backend. Set
-`sdk-engine: opencode` to pin all eligible SDK sessions to OpenCode.
+Model-key providers run on the OpenCode server by default. Set
+`sdk-engine: auto` to route a session through the in-process
+[pi](https://pi.dev/) SDK instead when its catalog contains the selected model;
+the Kimi providers and `openai-compatible` always use OpenCode, while Poolside
+uses its direct chat-completions backend.
 Coding-CLI backends (Codex, Cursor, Devin, Cline, Grok Build, Kilo, Command
 Code, Qoder) run their own CLI. Every path remains read-only, and the review
 footer names the engine that ran each session.
